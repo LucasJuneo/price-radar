@@ -79,9 +79,38 @@ Este documento consolida as decisões técnicas e arquiteturais tomadas na fase 
   - **Opção A**: **Google Cloud (GCP)** utilizando créditos de US\$ 10/mês em modelo **sob demanda** (Spot VM com `k3s` ou GKE Zonal Free Tier Control Plane, subindo via `terraform apply` e destruindo após a sessão).
   - **Opção B**: VPS dedicada barata caso haja necessidade de manter o cluster no ar 24/7.
 
+### ADR-009 — Modelo de Catálogo, Watchlists e Compartilhamento
+- **Status**: Aceita
+- **Decisão**: Produtos e ofertas (`products`, `store_listings`) são **globais sob demanda** (deduplicados e coletados apenas quando há seguidores ativos), mas cada usuário visualiza apenas os itens cadastrados em suas próprias **múltiplas listas temáticas** (`watchlists`). Cada lista pode ser marcada como pública gerando uma URL compartilhável (`/s/{slug}`) com cache em Redis.
+
+### ADR-010 — Fronteira Laravel vs. Go e Propriedade Única do Banco
+- **Status**: Aceita
+- **Decisão**: A Core API (**Laravel**) é a **única proprietária** do PostgreSQL/TimescaleDB (evitando acoplamento de schema compartilhado). Os serviços em **Go** (`Collector`, `Notifier`, `SSE Gateway` e `Mock Marketplace`) são **stateless**, comunicando-se exclusivamente via RabbitMQ, Redis e HTTP. O cadastro de novos links é **100% assíncrono** (`202 Accepted` → fila prioritária `price.check.immediate`), enquanto coletas recorrentes usam o Laravel Scheduler (futuro Kubernetes `CronJob`) na fila `price.check.scheduled`, pausando automaticamente ofertas sem seguidores.
+
+### ADR-011 — Regras de Alerta e Autenticação Stateless
+- **Status**: Aceita
+- **Decisão**:
+  - **Autenticação**: **Laravel Sanctum (Bearer Token stateless)**, garantindo compatibilidade sem atrito com portas/subdomínios do GitHub Codespaces e fácil documentação OpenAPI.
+  - **Alertas**: suporte a **preço alvo fixo**, **queda percentual vs. média de 30 dias** (TimescaleDB) e **alertas no nível do produto canônico** (dispara quando qualquer loja vinculada bater a condição), com controle de *cooldown* e canais plugáveis (SMTP/Mailpit, Webhook HMAC/Discord e In-App).
+
+### ADR-012 — Padrões de Resiliência e Consistência Distribuída
+- **Status**: Aceita
+- **Decisão**: Adotar explicitamente na arquitetura: **Transactional Outbox Pattern** no Laravel, **Retry com backoff exponencial via filas TTL + DLQ** no RabbitMQ, **Idempotência por `event_id`**, **Rate Limiting e Distributed Lock** no Redis e **Circuit Breaker por loja** no Go Collector.
+
+### ADR-013 — Atualizações em Tempo Real via Go SSE Gateway + Redis Pub/Sub
+- **Status**: Aceita
+- **Decisão**: Entregar atualizações de ofertas (`pending → active`, novos preços e alertas In-App) em tempo real para o React via **Server-Sent Events (SSE)** usando um gateway dedicado em **Go** conectado ao **Redis Pub/Sub**, autenticado por ticket efêmero de uso único gerado pelo Laravel (mantendo o PHP-FPM livre de conexões longas).
+
 ---
 
-## 3. Roadmap Macro (Evolução Incremental)
+## 3. Documentação Complementar
+
+- [Especificação de Requisitos](requirements.md)
+- [Arquitetura, Diagramas, Contratos e ERD](architecture.md)
+
+---
+
+## 4. Roadmap Macro (Evolução Incremental)
 
 | Fase | Foco Principal | Entregáveis-Chave |
 | :--- | :--- | :--- |

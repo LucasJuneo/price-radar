@@ -18,4 +18,5 @@ RUN install-php-extensions \
         jq \
         make \
         postgresql-client \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && printf "xdebug.mode=off\nxdebug.start_with_request=trigger\n" > /usr/local/etc/php/conf.d/99-xdebug-override.ini

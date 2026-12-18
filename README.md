@@ -20,7 +20,10 @@ Plataforma distribuída para **monitoramento, comparação e análise histórica
 | **Automação & GitOps** | GitHub Actions, Terraform, ArgoCD (repo separado: `price-radar-gitops`) |
 | **Observabilidade** | OpenTelemetry, Prometheus, Loki, Grafana Tempo, Grafana |
 
-Para detalhes completos das decisões técnicas e trade-offs, consulte [docs/project-decisions.md](docs/project-decisions.md).
+Para detalhes completos, consulte:
+- [Decisões Arquiteturais (ADRs)](docs/project-decisions.md)
+- [Especificação de Requisitos](docs/requirements.md)
+- [Arquitetura, Diagramas, Contratos e ERD](docs/architecture.md)
 
 ---
 
@@ -31,9 +34,9 @@ price-radar/
 ├── .devcontainer/         # Ambiente reproduzível para GitHub Codespaces / VS Code
 ├── docs/                  # ADRs, requisitos e diagramas de arquitetura
 ├── apps/
-│   ├── api/               # Core API (PHP / Laravel)
-│   ├── workers/           # Workers de coleta e notificação (Go)
-│   ├── mock-marketplace/  # Simulador de lojas com HTML/JSON-LD, APIs e injeção de falhas
+│   ├── api/               # Core API, Scheduler, Outbox Relay e Consumer (PHP / Laravel)
+│   ├── workers/           # Collector Worker, Notification Worker e SSE Gateway (Go)
+│   ├── mock-marketplace/  # Simulador de 3 lojas (HTML/JSON-LD, API, Chaos + oscilação contínua)
 │   └── web/               # Dashboard Web (React + TypeScript)
 └── infra/
     ├── docker/            # Docker Compose e configs locais (Postgres, Redis, RabbitMQ, OTel)
@@ -60,9 +63,9 @@ Este repositório já está configurado com `.devcontainer/devcontainer.json` co
 ## Roadmap
 
 - [x] **Setup**: Repositório público, DevContainer (Codespaces) e registro inicial de ADRs
-- [ ] **Planejamento**: Refinamento de requisitos, modelagem de dados e desenho da arquitetura
+- [x] **Planejamento**: Refinamento de requisitos, modelagem de dados e desenho da arquitetura
 - [ ] **Fase 1**: Fundação (Docker Compose, Laravel API, React, Postgres/TimescaleDB, Redis, Mock Marketplace)
-- [ ] **Fase 2**: Mensageria & Go Workers (RabbitMQ, Adapters de coleta, normalização EAN/GTIN, notificações plugáveis)
+- [ ] **Fase 2**: Mensageria & Go Workers (RabbitMQ, Adapters de coleta, normalização EAN/GTIN, notificações plugáveis e SSE Gateway)
 - [ ] **Fase 3**: Observabilidade ponta a ponta (OpenTelemetry, Prometheus, Loki, Tempo, Grafana)
 - [ ] **Fase 4**: CI/CD & Kubernetes (GitHub Actions, Helm/Kustomize, KEDA, ArgoCD + `price-radar-gitops`)
 - [ ] **Fase 5**: Cloud & IaC (Terraform, DNS, TLS real e sincronização GitOps)

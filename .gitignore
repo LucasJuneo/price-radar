@@ -1,0 +1,47 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# PHP / Laravel
+vendor/
+storage/*.key
+bootstrap/cache/*.php
+.phpunit.result.cache
+
+# Go
+bin/
+*.exe
+*.out
+coverage.txt
+
+# Node / React
+node_modules/
+dist/
+build/
+.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# Logs & Temp
+*.log
+tmp/

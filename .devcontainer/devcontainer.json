@@ -1,0 +1,72 @@
+{
+  "name": "Price Radar — Dev Environment",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": false
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [
+    5173,
+    8000,
+    8080,
+    15672,
+    8025,
+    3000
+  ],
+  "portsAttributes": {
+    "5173": {
+      "label": "Web (React/Vite)"
+    },
+    "8000": {
+      "label": "Core API (Laravel)"
+    },
+    "8080": {
+      "label": "Mock Marketplace"
+    },
+    "15672": {
+      "label": "RabbitMQ Management"
+    },
+    "8025": {
+      "label": "Mailpit UI"
+    },
+    "3000": {
+      "label": "Grafana"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Google.google-antigravity",
+        "bmewburn.vscode-intelephense-client",
+        "golang.go",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-azuretools.vscode-docker",
+        "redhat.vscode-yaml",
+        "editorconfig.editorconfig"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "files.eol": "\n",
+        "go.useLanguageServer": true
+      }
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "remoteUser": "vscode"
+}

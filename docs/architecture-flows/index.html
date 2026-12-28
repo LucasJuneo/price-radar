@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Price Radar — Mapa Vivo de Fluxos & Glossário</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f1629'/><text x='16' y='22' font-size='18' text-anchor='middle'>⚡</text></svg>" />
+  <style>
+    :root {
+      --bg: #080c16;
+      --surface: #0f1629;
+      --surface-2: #151f38;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hover: rgba(56, 189, 248, 0.45);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+      --green: #10b981;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.08), transparent 40%),
+        radial-gradient(circle at 82% 22%, rgba(168, 85, 247, 0.08), transparent 42%),
+        radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px;
+      color: var(--text);
+      font-family: var(--font);
+      padding: 40px 24px 64px;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    header { margin-bottom: 28px; }
+
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #7dd3fc; font-size: 12px; font-weight: 600; margin-bottom: 14px;
+    }
+
+    h1 { font-size: 32px; font-weight: 750; letter-spacing: -0.02em; margin-bottom: 10px; }
+    .lead { font-size: 15px; line-height: 1.6; color: var(--muted); max-width: 780px; }
+
+    /* Hub Tabs */
+    .hub-tabs {
+      display: inline-flex; gap: 6px; padding: 4px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .hub-tab {
+      border: none; background: transparent; color: var(--muted);
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: all 0.18s ease;
+    }
+    .hub-tab:hover { color: var(--text); }
+    .hub-tab.active {
+      background: var(--surface-2); color: var(--text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(56,189,248,0.35);
+    }
+
+    .section-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--dim); margin: 26px 0 14px;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+
+    .card {
+      position: relative; display: flex; flex-direction: column; gap: 10px;
+      padding: 18px 20px; border-radius: 14px;
+      background: linear-gradient(160deg, rgba(21, 31, 56, 0.86), rgba(13, 19, 36, 0.92));
+      border: 1px solid var(--border); text-decoration: none; color: inherit;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card.available:hover {
+      transform: translateY(-3px); border-color: var(--border-hover);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 24px rgba(56, 189, 248, 0.14);
+    }
+
+    .card.upcoming { opacity: 0.56; filter: grayscale(80%); border-style: dashed; cursor: default; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .flow-num { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--cyan); }
+
+    .pill {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(100, 116, 139, 0.18); color: var(--muted); border: 1px solid rgba(100, 116, 139, 0.28);
+    }
+    .pill.ready { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+
+    .card h2 { font-size: 16px; font-weight: 650; color: var(--text); }
+    .card p { font-size: 13px; line-height: 1.5; color: var(--muted); flex: 1; }
+    .progress-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--dim); margin-top: 4px; }
+    .bar { height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--purple)); border-radius: 999px; }
+    .cta { font-size: 12.5px; font-weight: 600; color: var(--cyan); margin-top: 4px; }
+
+    /* Glossary Tab */
+    .glossary-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .search-input {
+      flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font); font-size: 13.5px; outline: none;
+    }
+    .search-input:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18); }
+
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-pill {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      font-family: var(--font); font-size: 12px; font-weight: 600;
+      padding: 7px 12px; border-radius: 999px; cursor: pointer; transition: all 0.16s ease;
+    }
+    .filter-pill:hover { color: var(--text); }
+    .filter-pill.active { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .g-card {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 18px 20px; border-radius: 14px;
+      background: linear-gradient(160deg, rgba(21, 31, 56, 0.82), rgba(13, 19, 36, 0.92));
+      border: 1px solid var(--border);
+    }
+    .g-cat { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .g-name { font-size: 16px; font-weight: 700; color: var(--text); }
+    .g-text { font-size: 13px; line-height: 1.55; color: #cbd5e1; }
+    .g-text strong { color: var(--text); }
+    .g-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .g-flow-link {
+      font-size: 11.5px; font-weight: 600; text-decoration: none;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #7dd3fc;
+    }
+    .g-flow-link:hover { background: rgba(56, 189, 248, 0.22); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="kicker">⚡ Price Radar · Arquitetura Viva</div>
+      <h1>Mapa Interativo de Fluxos & Glossário</h1>
+      <p class="lead">
+        Cada fluxo representa isoladamente uma jornada do Price Radar. Blocos e conexões ficam em
+        <strong>escala de cinza</strong> enquanto planejados e ganham <strong>cor e energia</strong>
+        conforme são implementados no código.
+      </p>
+    </header>
+
+    <div class="hub-tabs">
+      <button class="hub-tab active" data-hub-tab="flows">⚡ Fluxos da Arquitetura (10/10)</button>
+      <button class="hub-tab" data-hub-tab="glossary">📚 Glossário do Projeto</button>
+    </div>
+
+    <!-- TAB 1: FLUXOS -->
+    <section id="tabFlows">
+      <div class="section-title">Fluxos de Negócio (Core)</div>
+      <div class="grid">
+        <a class="card available" href="01-cadastro-produto-link.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 01</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Cadastro de Produto por Link</h2>
+          <p>3 caminhos simultâneos: Oferta Inédita (Outbox + Background), Deduplicação Global (TimescaleDB) e Erros (4xx/5xx).</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 11 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+
+        <a class="card available" href="02-coleta-precos.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 02</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Coleta de Preços (Go Collector)</h2>
+          <p>Lock e rate limit no Redis, 3 Store Adapters (JSON-LD, JSON, HTML), Circuit Breaker e Mock Marketplace.</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 8 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+
+        <a class="card available" href="03-ingestao-normalizacao-ean.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 03</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Ingestão, EAN/GTIN & Série Temporal</h2>
+          <p>Idempotência por event_id, hypertable TimescaleDB, agrupamento automático por EAN, merge manual e invalidação de cache.</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 8 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+
+        <a class="card available" href="04-alertas-notificacoes.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 04</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Motor de Alertas & Notificações</h2>
+          <p>Preço alvo, queda % vs. média 30d, cooldown 24h, Outbox e disparo plugável em Go (SMTP, Discord, Webhook HMAC).</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 10 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+
+        <a class="card available" href="05-listas-publicas-cache.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 05</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Listas Públicas & Cache Redis</h2>
+          <p>Compartilhamento via /s/{slug}, padrão Cache-Aside (HIT &lt; 2ms / MISS TTL 5m) e invalidação orientada a eventos.</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 9 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+      </div>
+
+      <div class="section-title">Tempo Real, Ciclo de Vida & Resiliência</div>
+      <div class="grid">
+        <a class="card available" href="06-tempo-real-sse.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 06</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Tempo Real (Go SSE Gateway + Pub/Sub)</h2>
+          <p>Handshake seguro por ticket efêmero (GETDEL 30s), Redis Pub/Sub e push instantâneo para o React sem ocupar PHP-FPM.</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 10 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+
+        <a class="card available" href="07-coleta-recorrente-pausa.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 07</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Coleta Recorrente & Pausa Automática</h2>
+          <p>Scheduler / K8s CronJob consultando índice parcial active e pausa automática preservando histórico TimescaleDB.</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 8 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+
+        <a class="card available" href="08-retry-dlq-chaos.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 08</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Retry Exponencial, DLQ & Chaos</h2>
+          <p>Injeção de falhas 429/500, filas de retry com TTL progressivo (30s → 2m → 10m), DLQ e price.check.failed.</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 9 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+      </div>
+
+      <div class="section-title">Observabilidade & Plataforma</div>
+      <div class="grid">
+        <a class="card available" href="09-observabilidade-otel-lgtm.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 09</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>Observabilidade Ponta a Ponta (OTel + LGTM)</h2>
+          <p>Propagação do traceparent entre Laravel, Outbox, RabbitMQ e Go até Prometheus, Loki, Tempo e Grafana.</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 9 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+
+        <a class="card available" href="10-cicd-gitops-keda.html">
+          <div class="card-top">
+            <span class="flow-num">FLUXO 10</span>
+            <span class="pill ready">Diagrama Pronto</span>
+          </div>
+          <h2>CI/CD, GitOps & Autoscaling (KEDA)</h2>
+          <p>GitHub Actions com paths, Trivy/Gitleaks, build GHCR, ArgoCD, KEDA escalando por fila e Terraform IaC.</p>
+          <div class="progress-row">
+            <span>Implementação no código</span>
+            <span>0 / 11 blocos (0%)</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width: 0%"></div></div>
+          <div class="cta">Abrir fluxo interativo →</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- TAB 2: GLOSSÁRIO PESQUISÁVEL -->
+    <section id="tabGlossary" class="hidden">
+      <div class="glossary-toolbar">
+        <input id="glossarySearch" class="search-input" type="search" placeholder="Buscar tecnologia ou padrão (ex: Outbox, TimescaleDB, Circuit Breaker, EAN, HMAC)..." />
+        <div class="filter-pills" id="glossaryFilters">
+          <button class="filter-pill active" data-cat="all">Todos</button>
+          <button class="filter-pill" data-cat="Tecnologia">Tecnologias</button>
+          <button class="filter-pill" data-cat="Padrão">Padrões</button>
+          <button class="filter-pill" data-cat="Infraestrutura">Infra</button>
+        </div>
+      </div>
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </section>
+  </div>
+
+  <script src="assets/glossary.js"></script>
+  <script>
+    (function () {
+      const tabFlows = document.getElementById('tabFlows');
+      const tabGlossary = document.getElementById('tabGlossary');
+      const searchInput = document.getElementById('glossarySearch');
+      const grid = document.getElementById('glossaryGrid');
+      let activeCat = 'all';
+
+      document.querySelectorAll('.hub-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.hub-tab').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const isGloss = btn.dataset.hubTab === 'glossary';
+          tabFlows.classList.toggle('hidden', isGloss);
+          tabGlossary.classList.toggle('hidden', !isGloss);
+        });
+      });
+
+      document.querySelectorAll('#glossaryFilters .filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#glossaryFilters .filter-pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeCat = btn.dataset.cat;
+          renderGlossary();
+        });
+      });
+
+      searchInput.addEventListener('input', renderGlossary);
+
+      function renderGlossary() {
+        const q = searchInput.value.trim().toLowerCase();
+        const entries = Object.entries(window.GLOSSARY || {}).filter(([, e]) => {
+          const matchCat = activeCat === 'all' || e.category.startsWith(activeCat);
+          const hay = `${e.name} ${e.category} ${e.whatIs} ${e.whyExists} ${e.inPriceRadar}`.toLowerCase();
+          return matchCat && (!q || hay.includes(q));
+        });
+
+        grid.innerHTML = entries
+          .map(([, e]) => {
+            const links = (e.flows || [])
+              .map((f) => `<a class="g-flow-link" href="${f.href}">${f.label} →</a>`)
+              .join('');
+            return `
+              <article class="g-card">
+                <div class="g-cat" style="color:${e.accent || '#38bdf8'}">${e.category}</div>
+                <div class="g-name">${e.name}</div>
+                <div class="g-text"><strong>O que é:</strong> ${e.whatIs}</div>
+                <div class="g-text"><strong>Por que existe:</strong> ${e.whyExists}</div>
+                <div class="g-text"><strong>No Price Radar:</strong> ${e.inPriceRadar}</div>
+                ${links ? `<div class="g-links">${links}</div>` : ''}
+              </article>
+            `;
+          })
+          .join('') || '<p style="color:#94a3b8;font-size:14px">Nenhum conceito encontrado para essa busca.</p>';
+      }
+
+      renderGlossary();
+    })();
+  </script>
+</body>
+</html>

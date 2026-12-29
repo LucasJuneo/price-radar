@@ -1,0 +1,160 @@
+name: price-radar
+
+x-api-env: &api-env
+  APP_NAME: "Price Radar"
+  APP_ENV: local
+  APP_KEY: ${APP_KEY:-base64:2fl+Ktvkfl+Fuz4Qp/A75G2RTiWVA/ZoKZvp6fiiM10=}
+  APP_DEBUG: "true"
+  APP_URL: http://localhost:${API_PORT:-8000}
+  LOG_CHANNEL: stderr
+  DB_CONNECTION: pgsql
+  DB_HOST: timescaledb
+  DB_PORT: 5432
+  DB_DATABASE: ${POSTGRES_DB:-priceradar}
+  DB_USERNAME: ${POSTGRES_USER:-priceradar}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  CACHE_STORE: redis
+  SESSION_DRIVER: array
+  QUEUE_CONNECTION: sync
+  MAIL_MAILER: smtp
+  MAIL_HOST: mailpit
+  MAIL_PORT: 1025
+  MAIL_FROM_ADDRESS: alerts@priceradar.local
+  MAIL_FROM_NAME: "Price Radar"
+  COLLECTOR_DRIVER: ${COLLECTOR_DRIVER:-local_http}
+  MOCK_MARKETPLACE_BASE_URL: http://mock-marketplace:8080
+  DEFAULT_CHECK_INTERVAL_MINUTES: ${DEFAULT_CHECK_INTERVAL_MINUTES:-2}
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-priceradar}
+      POSTGRES_USER: ${POSTGRES_USER:-priceradar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secret}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-priceradar} -d ${POSTGRES_DB:-priceradar}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  mock-marketplace:
+    build:
+      context: ../../apps/mock-marketplace
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      PRICE_TICK_INTERVAL: ${MOCK_PRICE_TICK_INTERVAL:-30s}
+      PUBLIC_BASE_URL: ${MOCK_PUBLIC_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${MOCK_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ../../apps/api
+      dockerfile: Dockerfile
+      target: dev
+    restart: unless-stopped
+    working_dir: /var/www/html
+    environment:
+      <<: *api-env
+    volumes:
+      - ../../apps/api:/var/www/html
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mock-marketplace:
+        condition: service_healthy
+    command: ["php", "-S", "0.0.0.0:8000", "-t", "public"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  api-scheduler:
+    build:
+      context: ../../apps/api
+      dockerfile: Dockerfile
+      target: dev
+    restart: unless-stopped
+    working_dir: /var/www/html
+    environment:
+      <<: *api-env
+      SKIP_AUTO_BOOTSTRAP: "true"
+    volumes:
+      - ../../apps/api:/var/www/html
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["php", "artisan", "schedule:work"]
+
+  web:
+    build:
+      context: ../../apps/web
+      dockerfile: Dockerfile
+      target: dev
+    restart: unless-stopped
+    working_dir: /app
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8000
+      VITE_MOCK_PROXY_TARGET: http://mock-marketplace:8080
+    volumes:
+      - ../../apps/web:/app
+      - web_node_modules:/app/node_modules
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  web_node_modules:
